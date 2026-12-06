@@ -1,0 +1,42 @@
+name: goit-de-hw-07
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: goit-local-root
+      MYSQL_DATABASE: olympic_dataset
+      MYSQL_USER: goit
+      MYSQL_PASSWORD: goit-local-db
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysql", "--protocol=tcp", "-ugoit", "-pgoit-local-db", "-h127.0.0.1", "-e", "SELECT 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+  airflow:
+    build: .
+    command: ["bash", "/work/start-airflow.sh"]
+    working_dir: /work
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /work/dags
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__SCHEDULER__SCHEDULER_HEARTBEAT_SEC: "2"
+      AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: "5"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+      SPARK_LOCAL_IP: 127.0.0.1
+      MYSQL_HOST: mysql
+      MYSQL_USER: goit
+      MYSQL_PASSWORD: goit-local-db
+    ports:
+      - "127.0.0.1:8087:8080"
+    volumes:
+      - .:/work:ro
+      - airflow:/opt/airflow
+    depends_on:
+      mysql:
+        condition: service_healthy
+volumes:
+  mysql:
+  airflow:
